@@ -162,7 +162,7 @@ function quizHTML(){const z=quiz,q=z.list[z.i],k=z.pick.length,done=k===q.b.leng
  if(done){const bad=q.b.map((b,j)=>z.pick[j]===b.a?"":`${z.pick[j]} → ${b.a}`).filter(Boolean);
   ex=`<div class="res${bad.length?" ng":""}">${bad.length?"× 不正解":"○ 正解"}</div>${bad.length?`<p>${bad.join("、")}</p>`:""}<p><span class="tag">なぜ</span>${q.why}</p>${q.pt?`<p><span class="tag">${q.tag}</span>${q.pt}</p>`:""}`}
  return `<button class="back" data-go="home">‹ ホームに戻る</button><div class="prog"><span>${z.title}</span><span>${z.i+1} / ${z.list.length}問</span></div><div class="pbar"><i style="width:${(z.i+(done?1:0))/z.list.length*100}%"></i></div>
- <div class="two"><section><div class="q"><div class="meta"><span class="stars">${"★".repeat(q.lv)}</span>${q.lb?`<span class="lb lb${["共テ","難関私大","最難関"].indexOf(q.lb)}">${q.lb}</span>`:""}<button class="bm snd" data-act="mute">${muted()?"🔇 音オフ":"🔊 音オン"}</button><button class="bm${rec(q.id).bm?" on":""}" data-act="bm">ブックマーク</button></div><div>${text}</div></div>
+ <div class="two"><section><div class="q"><div class="meta"><span class="stars">${"★".repeat(q.lv)}</span><button class="bm snd" data-act="mute">${muted()?"🔇 音オフ":"🔊 音オン"}</button><button class="bm${rec(q.id).bm?" on":""}" data-act="bm">ブックマーク</button></div><div>${text}</div></div>
  ${done?"":`<div class="opts${q.long?" one":""}">${z.opts[k].map((t,m)=>`<button data-opt="${m}"><b>${m+1}</b>${t}</button>`).join("")}</div>`}</section>
  <section><div class="exp">${ex}</div>${done?`<button class="next" data-act="next">${z.i+1<z.list.length?"次の問題 ▶":"終了する"}</button>`:""}</section></div>`}
 function choose(m){const z=quiz,q=z.list[z.i];if(z.pick.length>=q.b.length)return;const t=z.opts[z.pick.length][m];if(t===undefined)return;z.pick.push(t);
