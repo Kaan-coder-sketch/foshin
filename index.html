@@ -43,7 +43,7 @@ body.open nav{transform:none}body.open main,body.open header{transform:translate
 @media(max-width:1000px){.two{grid-template-columns:1fr}}
 @media(max-width:700px){.q{font-size:16px;padding:14px}.opts button{padding:14px 8px}}
 
-[hidden]{display:none!important}header h1[data-go],tr[data-pick],button{cursor:pointer}.av{display:inline-block;width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;text-align:center;line-height:28px}.box p>.av{width:80px;height:80px;line-height:80px;font-size:44px;background:#fff}button{font:inherit}
+.tip{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}.tip>div{background:#fff;color:#222;max-width:360px;padding:20px;text-align:center}.tip h2{color:#04917c}.later{background:none;border:0;color:#555;text-decoration:underline;margin-top:12px}[hidden]{display:none!important}header h1[data-go],tr[data-pick],button{cursor:pointer}.av{display:inline-block;width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;text-align:center;line-height:28px}.box p>.av{width:80px;height:80px;line-height:80px;font-size:44px;background:#fff}button{font:inherit}
 nav a{cursor:pointer}.btn{color:#fff;cursor:pointer}tr[data-ch],tr[data-unit],tr[data-star]{cursor:pointer}
 .tabs button{border:0;background:#ddd;color:#555;padding:7px 10px;font-size:12px;margin:0 4px 4px 0;cursor:pointer}.tabs button.on{background:#fff;color:#04917c;font-weight:700}
 .more{background:none;border:0;color:#fff;margin-top:10px;cursor:pointer;font-size:14px;text-decoration:underline}.back{background:#0e5b4c;color:#fff;border:0;padding:8px 14px;margin-bottom:10px;cursor:pointer}
@@ -89,6 +89,9 @@ function readPhoto(f){const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=96;const m=Math.min(im.width,im.height),x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,96,96);
   x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);URL.revokeObjectURL(u);setIcon(c.toDataURL("image/jpeg",.8))};
  im.onerror=()=>{URL.revokeObjectURL(u);alert("この画像は読み込めませんでした。JPEGかPNGを選んでください。")};im.src=u}
+function maybeTip(){if(!ONLINE||!A||S._tip||myIcon()||$("tip"))return;const d=document.createElement("div");d.id="tip";d.className="tip";
+ d.innerHTML='<div role="dialog" aria-modal="true"><h2>アイコンを設定しませんか？</h2><p>好きな写真をアイコンにできます。ランキングで、ログインしている人に表示されます。あとから「設定」でも変えられます。</p><button class="next" data-act="tipgo">アイコンを設定する</button><button class="later" data-act="tipno">あとで</button></div>';
+ document.body.append(d)}
 /* server */
 async function call(path,opt={},retry=true){const h={apikey:CFG.key,"Content-Type":"application/json",...(opt.headers||{})};if(A)h.Authorization="Bearer "+A.access_token;
  const r=await fetch(CFG.url+path,{...opt,headers:h});
@@ -97,7 +100,7 @@ async function call(path,opt={},retry=true){const h={apikey:CFG.key,"Content-Typ
 async function refresh(){try{const r=await fetch(CFG.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:CFG.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:A.refresh_token})});
  if(r.ok){setAuth(await r.json());return true}if(r.status<500){logout()}}catch(e){}return false}
 function setAuth(j){A={access_token:j.access_token,refresh_token:j.refresh_token,uid:j.user.id,name:j.user.email.split("@")[0]};put(AK,A)}
-function logout(){A=null;try{localStorage.removeItem(AK);localStorage.removeItem(KEY)}catch(e){}S={};location.hash="";render()}
+function logout(){const t=$("tip");if(t)t.remove();A=null;try{localStorage.removeItem(AK);localStorage.removeItem(KEY)}catch(e){}S={};location.hash="";render()}
 async function pull(){const r=await call("/rest/v1/progress?select=data&user_id=eq."+A.uid);const remote=r[0]&&r[0].data||{};
  for(const k in remote){if(k==="_days")S._days=[...new Set([...(S._days||[]),...remote._days])];else if(!S[k]||(remote[k].t||0)>(S[k].t||0))S[k]=remote[k]}put(KEY,S)}
 let timer,dirty=false;
@@ -175,6 +178,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-
  if(t.id==="mb"){document.body.classList.toggle("open");return}
  if(d.act==="noicon"){setIcon("");return}
  if(d.pick){const [k,i]=d.pick.split(":");start({wrong,weak,marked}[k](),{wrong:"今日の復習",weak:"苦手問題演習",marked:"ブックマーク"}[k],+i);return}
+ if(d.act==="tipgo"||d.act==="tipno"){S._tip={t:Date.now()};save();$("tip").remove();if(d.act==="tipgo")location.hash="set";return}
  if(d.go){if(location.hash==="#"+d.go)render();else location.hash=d.go}
  else if(d.opt!==undefined)choose(+d.opt);else if(d.ch!==undefined)location.hash="units:"+d.ch;else if(d.unit)startUnit(d.unit);
  else if(d.tab){rtab=d.tab;paint()}else if(d.star!==undefined)start(inCh({no:d.star}).filter(q=>q.lv===3&&!mastered(q)),"★★★ 未修得 "+d.star);
@@ -185,9 +189,9 @@ addEventListener("keydown",e=>{if(!quiz||e.target.tagName==="INPUT")return;if(e.
 document.addEventListener("submit",async e=>{e.preventDefault();
  if(e.target.id==="lf"){const id=$("lid").value.trim().toLowerCase(),m=$("lm");m.textContent="確認中…";
   try{const j=await call("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:id+"@"+CFG.domain,password:$("pw").value})});
-   setAuth(j);await pull();$("pw").value="";m.textContent="";location.hash="home";render();loadRank()}catch(err){m.textContent=err.message==="400"?"IDかパスワードが違います。":"接続できませんでした。"}}
+   setAuth(j);await pull();$("pw").value="";m.textContent="";location.hash="home";render();loadRank();maybeTip()}catch(err){m.textContent=err.message==="400"?"IDかパスワードが違います。":"接続できませんでした。"}}
  if(e.target.id==="nf"){S._nick={v:$("nick").value.trim().slice(0,20),t:Date.now()};save();paint();$("nm").textContent="保存しました。"}
  if(e.target.id==="pwf"){const a=$("pw1").value,m=$("pwm");if(a!==$("pw2").value){m.textContent="2つの入力が一致しません。";return}
   try{await call("/auth/v1/user",{method:"PUT",body:JSON.stringify({password:a})});m.textContent="変更しました。";e.target.reset()}catch(err){m.textContent="変更できませんでした。"}}});
-render();if(ONLINE&&A)pull().then(()=>{if(!quiz)paint();loadRank()}).catch(()=>{});
+render();if(ONLINE&&A)pull().then(()=>{if(!quiz)paint();loadRank();maybeTip()}).catch(()=>{});
 </script></body></html>
