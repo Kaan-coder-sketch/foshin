@@ -78,10 +78,12 @@ const marked=()=>Q.filter(q=>S[q.id]&&S[q.id].bm);
 function myStats(){const top=Q.filter(q=>q.lv===3),sec={},miss={};
  T.forEach(c=>{const a=inCh(c).filter(q=>S[q.id]&&S[q.id].last!==undefined);if(a.length)sec[c.no]=[a.filter(q=>S[q.id].last==1).length,a.length]});
  weak().slice(0,50).forEach(q=>miss[q.id]=S[q.id].miss);
- return {icon:myIcon(),mastered:Q.filter(mastered).length,week:Q.filter(q=>S[q.id]&&S[q.id].got>=monday()).length,week_start:monday(),star3:pct(top.filter(mastered).length,top.length),streak:streak(),last_day:(S._days||[]).slice().sort().pop()||null,sec,miss}}
+ return {nick:myNick(),icon:myIcon(),mastered:Q.filter(mastered).length,week:Q.filter(q=>S[q.id]&&S[q.id].got>=monday()).length,week_start:monday(),star3:pct(top.filter(mastered).length,top.length),streak:streak(),last_day:(S._days||[]).slice().sort().pop()||null,sec,miss}}
 const okIcon=v=>typeof v==="string"&&v.length<=20000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v);
 const myIcon=()=>S._icon&&okIcon(S._icon.v)?S._icon.v:"";
 const av=v=>okIcon(v)?`<img class="av" src="${v}" alt="">`:`<span class="av">👤</span>`;
+const myNick=()=>S._nick&&typeof S._nick.v==="string"?S._nick.v:"";
+const shown=r=>esc(r.nick||r.name);
 function setIcon(v){S._icon={v,t:Date.now()};save();paint()}
 function readPhoto(f){const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=96;const m=Math.min(im.width,im.height),x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,96,96);
@@ -116,7 +118,7 @@ function rankHTML(){let h=`<div class="box"><div class="tabs">${TABS.map(([k,n])
  else{if(rtab==="sec")h+=`<select id="rsec">${T.map(c=>`<option value="${c.no}" ${c.no==rsec?"selected":""}>${c.no}　${c.name}</option>`).join("")}</select>`;
   const val=r=>rtab==="week"?(r.week_start===monday()?r.week:0):rtab==="streak"?(r.last_day>=fmt(y)?r.streak:0):rtab==="sec"?((r.sec||{})[rsec]&&r.sec[rsec][1]>=30?pct(...r.sec[rsec]):-1):r[rtab]||0;
   const unit=rtab==="streak"?"日":rtab==="star3"||rtab==="sec"?"%":"語";let rank=0,prev;
-  list=R.map(r=>[r,val(r)]).filter(x=>x[1]>=0).sort((a,b)=>b[1]-a[1]).map(([r,v],i)=>{if(v!==prev){rank=i+1;prev=v}return `<tr class="${r.me?"me":""}"><td>${rank}位</td><td>${av(r.icon)}${esc(r.name)}</td><td class="up">${v}${unit}</td></tr>`}).join("")}
+  list=R.map(r=>[r,val(r)]).filter(x=>x[1]>=0).sort((a,b)=>b[1]-a[1]).map(([r,v],i)=>{if(v!==prev){rank=i+1;prev=v}return `<tr class="${r.me?"me":""}"><td>${rank}位</td><td>${av(r.icon)}${shown(r)}</td><td class="up">${v}${unit}</td></tr>`}).join("")}
  h+=`<table class="rank">${list||'<tr><td>まだ記録がありません。</td></tr>'}</table>`;
  if(rtab==="sec")h+=`<p class="s">30問以上解いた人に順位が付きます。</p>`;
  if(!ONLINE)h+=`<p class="s">今は自分の記録だけです。他のプレイヤーの順位は、ログインの準備ができたら表示されます。</p>`;else if(rankErr)h+=`<p class="s">ランキングを読み込めませんでした。</p>`;
@@ -145,16 +147,16 @@ function next(){const z=quiz,q=z.list[z.i];if(z.pick.length<q.b.length)return;if
 /* views */
 function homeHTML(){const st=myStats(),R=rows().sort((a,b)=>(b.mastered||0)-(a.mastered||0));
  const name=A?A.name:"ゲスト";
- return `<div class="top"><span data-go="set" style="cursor:pointer">${av(myIcon())}${esc(name)} さん</span><span>📅 ${today().replace(/-/g,".")}(${"日月火水木金土"[new Date().getDay()]})</span></div><div class="count">✏️ 大学入学共通テストまで <span id="cd"></span></div>
+ return `<div class="top"><span data-go="set" style="cursor:pointer">${av(myIcon())}${esc(myNick()||name)} さん</span><span>📅 ${today().replace(/-/g,".")}(${"日月火水木金土"[new Date().getDay()]})</span></div><div class="count">✏️ 大学入学共通テストまで <span id="cd"></span></div>
  <div class="cols"><section>${chaptersHTML()}</section><section><div class="btns"><button class="btn" data-act="resume">▶ ${S._cur?"続きから":"はじめる"}</button><button class="btn r" data-act="wrong">× 解き直し<small>${wrong().length}問</small></button></div>
  <h2>ランキング</h2><div class="box"><div class="today"><div>今日の正解<b>${S._n&&S._n[0]===today()?S._n[1]:0}</b></div><div>継続日数<b>${st.streak}</b></div><div>★★★修得率<b>${st.star3}%</b></div></div>
- <table class="rank">${R.slice(0,5).map((r,i)=>`<tr class="${r.me?"me":""}"><td>${i+1}位</td><td>${av(r.icon)}${esc(r.name)}</td><td class="up">${r.mastered||0}語</td></tr>`).join("")}</table><button class="more" data-go="rank">ランキングを全部見る ›</button></div></section></div>
+ <table class="rank">${R.slice(0,5).map((r,i)=>`<tr class="${r.me?"me":""}"><td>${i+1}位</td><td>${av(r.icon)}${shown(r)}</td><td class="up">${r.mastered||0}語</td></tr>`).join("")}</table><button class="more" data-go="rank">ランキングを全部見る ›</button></div></section></div>
  <footer>① 本サイトは東進のパロディであり東進の公式サービスではありません。<br>参考文献：全国歴史教育研究協議会編『世界史用語集』（山川出版社）　問題文・解説は独自に作成しています。</footer>`}
 function chaptersHTML(){return `<h2>章ごとの修得状況</h2><table class="table"><thead><tr><th>章</th><th style="width:auto">学習内容</th><th>修得</th></tr></thead>${T.map(c=>{const a=inCh(c),p=pct(a.filter(mastered).length,a.length);return `<tr data-ch="${c.no}" class="${S._cur&&S._cur.split("-")[0]===c.no?"now":""}"><th>${c.no==="0"?"先史":c.no}</th><td>${c.name}<div class="bar"><i style="width:${p}%"></i></div></td><td class="pc">${p}%</td></tr>`}).join("")}</table>`}
 function unitsHTML(no){const c=T.find(c=>c.no===no)||T[0];return `<button class="back" data-go="chapters">‹ 章の一覧</button><h2>${c.no}　${c.name}</h2><table class="table">${c.u.map((n,i)=>{const id=c.no+"-"+(i+1),a=Q.filter(q=>q.u===id);return `<tr ${a.length?`data-unit="${id}"`:""}><th>${i+1}</th><td>${n}<div class="bar"><i style="width:${pct(a.filter(mastered).length,a.length)}%"></i></div></td><td class="pc">${a.length?a.length+"問":"準備中"}</td></tr>`}).join("")}</table>`}
 function listHTML(title,list,act,note){return `<h2>${title}（${list.length}問）</h2><p class="s">${note}</p>${list.length?`<button class="next" data-act="${act}">まとめて解く ▶</button>`:""}<table class="table">${list.slice(0,100).map(q=>`<tr><th>${"★".repeat(q.lv)}</th><td>${esc(ans(q))}</td></tr>`).join("")}</table>`}
 function starHTML(){const top=Q.filter(q=>q.lv===3);return `<h2>★★★修得状況（${top.filter(mastered).length} / ${top.length}問）</h2><p class="s">別の日に2回正解すると修得です。章を押すと未修得の★★★を解けます。</p><table class="table">${T.map(c=>{const a=inCh(c).filter(q=>q.lv===3),m=a.filter(mastered).length;return `<tr data-star="${c.no}"><th>${c.no==="0"?"先史":c.no}</th><td>${c.name}<div class="bar"><i style="width:${pct(m,a.length)}%"></i></div></td><td class="pc">${m}/${a.length}</td></tr>`}).join("")}</table>`}
-function settingsHTML(){return `<h2>設定</h2><div class="box"><p>アイコン（ランキングで、ログインしている人に表示されます）</p><p>${av(myIcon())}</p><input type="file" id="photo" accept="image/*">${myIcon()?'<button class="more" data-act="noicon">写真を削除する</button>':""}</div><div class="box">${ONLINE?`<form id="pwf"><p>パスワード変更（8文字以上）</p><input type="password" id="pw1" placeholder="新しいパスワード" minlength="8" autocomplete="new-password" required><input type="password" id="pw2" placeholder="もう一度" autocomplete="new-password" required><button class="next">変更する</button><p id="pwm"></p></form><button class="more" data-act="logout">ログアウト</button>`:"<p>記録はこの端末のブラウザ内に保存されます。</p>"}</div>`}
+function settingsHTML(){return `<h2>設定</h2><div class="box"><form id="nf"><p>表示名（20文字まで・日本語可）。空にするとログインIDが表示されます。</p><input id="nick" maxlength="20" value="${esc(myNick())}" placeholder="例：こうせい"><button class="next">保存する</button><p id="nm"></p></form></div><div class="box"><p>アイコン（ランキングで、ログインしている人に表示されます）</p><p>${av(myIcon())}</p><input type="file" id="photo" accept="image/*">${myIcon()?'<button class="more" data-act="noicon">写真を削除する</button>':""}</div><div class="box">${ONLINE?`<form id="pwf"><p>パスワード変更（8文字以上）</p><input type="password" id="pw1" placeholder="新しいパスワード" minlength="8" autocomplete="new-password" required><input type="password" id="pw2" placeholder="もう一度" autocomplete="new-password" required><button class="next">変更する</button><p id="pwm"></p></form><button class="more" data-act="logout">ログアウト</button>`:"<p>記録はこの端末のブラウザ内に保存されます。</p>"}</div>`}
 function view(){const h=location.hash.slice(1),[v,arg]=h.split(":");
  if(v==="quiz"&&quiz)return quizHTML();quiz=null;
  if(v==="chapters")return chaptersHTML();if(v==="units")return unitsHTML(arg);
@@ -183,6 +185,7 @@ document.addEventListener("submit",async e=>{e.preventDefault();
  if(e.target.id==="lf"){const id=$("lid").value.trim().toLowerCase(),m=$("lm");m.textContent="確認中…";
   try{const j=await call("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:id+"@"+CFG.domain,password:$("pw").value})});
    setAuth(j);await pull();$("pw").value="";m.textContent="";location.hash="home";render();loadRank()}catch(err){m.textContent=err.message==="400"?"IDかパスワードが違います。":"接続できませんでした。"}}
+ if(e.target.id==="nf"){S._nick={v:$("nick").value.trim().slice(0,20),t:Date.now()};save();paint();$("nm").textContent="保存しました。"}
  if(e.target.id==="pwf"){const a=$("pw1").value,m=$("pwm");if(a!==$("pw2").value){m.textContent="2つの入力が一致しません。";return}
   try{await call("/auth/v1/user",{method:"PUT",body:JSON.stringify({password:a})});m.textContent="変更しました。";e.target.reset()}catch(err){m.textContent="変更できませんでした。"}}});
 render();if(ONLINE&&A)pull().then(()=>{if(!quiz)paint();loadRank()}).catch(()=>{});
